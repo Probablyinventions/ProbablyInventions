@@ -18,13 +18,14 @@
     const w = Math.round(im.width * k), hh = Math.round(im.height * k);
     const t = document.createElement('canvas'); t.width = w; t.height = hh;
     const c = t.getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0, w, hh);
-    const d = c.getImageData(0, 0, w, hh), p = d.data, T = S.thr * 2.55;
+    const d = c.getImageData(0, 0, w, hh), p = d.data, T = S.thr * 2.55; let sel = 0, op = 0;
     for (let i = 0; i < p.length; i += 4) {
       const lum = .299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2];
       let v = clamp((T - lum) / 24 + .5, 0, 1); if (S.inv) v = 1 - v;
-      p[i] = p[i + 1] = p[i + 2] = 255; p[i + 3] = Math.round(255 * v * (p[i + 3] / 255));
+      const al = p[i + 3] / 255; if (al > .5) op++; if (v * al > .5) sel++;
+      p[i] = p[i + 1] = p[i + 2] = 255; p[i + 3] = Math.round(255 * v * al);
     }
-    c.putImageData(d, 0, 0); S.mask = t; tint();
+    c.putImageData(d, 0, 0); S.mask = t; S.stats = { sel: sel / (w * hh), op: op / (w * hh) }; tint();
   }
   function tint() {
     if (!S.mask) return;
@@ -35,19 +36,38 @@
   }
 
   /* ---------- drawing ---------- */
+  const R = 430;                       /* how far the light reaches from the cube */
+  const layer = document.createElement('canvas'); layer.width = layer.height = W;
+  const lx = layer.getContext('2d');
   function draw(exp) {
-    const light = S.mode === 'light';
+    const light = S.mode === 'light', c = S.cube;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W);
     ctx.fillStyle = light ? '#0b0b0b' : '#f1f1f1'; ctx.fillRect(0, 0, W, W);
+    if (light) {                       /* soft spill of light on the wall */
+      const g = ctx.createRadialGradient(c.x, c.y, c.s * .4, c.x, c.y, R);
+      g.addColorStop(0, 'rgba(255,196,120,.30)'); g.addColorStop(1, 'rgba(255,196,120,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
+    }
     if (S.tinted) {
       const t = S.tinted, b = 600 / Math.max(t.width, t.height) * S.scale / 100, w = t.width * b, hh = t.height * b;
-      ctx.save(); ctx.translate(S.x, S.y); ctx.rotate(S.rot * Math.PI / 180);
-      if (light) { ctx.shadowColor = 'rgba(255,214,150,.9)'; ctx.shadowBlur = 50; }
-      ctx.drawImage(t, -w / 2, -hh / 2, w, hh);
-      if (!exp) { ctx.shadowBlur = 0; ctx.setLineDash([8, 8]); ctx.lineWidth = 2; ctx.strokeStyle = light ? '#666' : '#999'; ctx.strokeRect(-w / 2, -hh / 2, w, hh); }
-      ctx.restore();
+      lx.globalCompositeOperation = 'source-over'; lx.clearRect(0, 0, W, W);
+      lx.save(); lx.translate(S.x, S.y); lx.rotate(S.rot * Math.PI / 180); lx.drawImage(t, -w / 2, -hh / 2, w, hh); lx.restore();
+      /* realistic fall-off: pattern fades with distance from the cube */
+      lx.globalCompositeOperation = 'destination-in';
+      const f = lx.createRadialGradient(c.x, c.y, 0, c.x, c.y, R);
+      [[0, 1], [.25, .92], [.5, .65], [.75, .3], [1, 0]].forEach(([o, a]) => f.addColorStop(o, 'rgba(0,0,0,' + a + ')'));
+      lx.fillStyle = f; lx.fillRect(0, 0, W, W); lx.globalCompositeOperation = 'source-over';
+      ctx.save();
+      if (light) { ctx.shadowColor = 'rgba(255,200,130,.8)'; ctx.shadowBlur = 36; }
+      ctx.drawImage(layer, 0, 0); ctx.restore();
+      if (!exp) {                      /* editor-only guides */
+        ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = light ? '#666' : '#999';
+        ctx.setLineDash([2, 10]); ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([8, 8]); ctx.translate(S.x, S.y); ctx.rotate(S.rot * Math.PI / 180); ctx.strokeRect(-w / 2, -hh / 2, w, hh);
+        ctx.restore();
+      }
     }
-    const c = S.cube, s = c.s, x = c.x - s / 2, y = c.y - s / 2;
+    const s = c.s, x = c.x - s / 2, y = c.y - s / 2;
     ctx.save();
     if (light) {
       ctx.shadowColor = 'rgba(255,214,150,.8)'; ctx.shadowBlur = 40; ctx.fillStyle = '#1b1b1b'; ctx.fillRect(x, y, s, s);
@@ -64,7 +84,11 @@
   /* ---------- load image ---------- */
   function setImage(src, isSample, label) {
     const im = new Image();
-    im.onload = () => { S.src = im; S.sample = isSample; $('#up-text').textContent = label; process(); };
+    im.onload = () => {
+      S.src = im; S.sample = isSample; $('#up-text').textContent = label; S.inv = false; $('#inv').checked = false; process();
+      /* if the background got picked instead of the figure, flip it automatically */
+      if (!isSample && S.stats.op > .95 && S.stats.sel > .55) { S.inv = true; $('#inv').checked = true; process(); }
+    };
     im.src = src;
   }
   const SAMPLE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><rect width="800" height="800" fill="#fff"/><circle cx="520" cy="250" r="150"/><circle cx="580" cy="215" r="125" fill="#fff"/><path d="M0 800V560l140-140 100 100 140-190 140 210 100-100 180 160v200z"/><path d="M130 190q20-26 40 0 20-26 40 0M250 130q16-20 32 0 16-20 32 0" stroke="#000" stroke-width="8" fill="none"/></svg>');
@@ -97,13 +121,13 @@
     const p = pos(e);
     if (!pts.has(e.pointerId)) { cv.style.cursor = onCube(p) ? 'move' : 'grab'; return; }
     pts.set(e.pointerId, p);
-    if (pinch && pts.size === 2) { S.scale = clamp(pinch.s * dist() / pinch.d, 10, 300); sync(); }
+    if (pinch && pts.size === 2) { S.scale = clamp(pinch.s * dist() / pinch.d, 15, 140); sync(); }
     else if (drag) { drag.o.x = clamp(p.x + drag.dx, 0, W); drag.o.y = clamp(p.y + drag.dy, 0, W); }
     draw();
   });
   const end = e => { pts.delete(e.pointerId); pinch = null; drag = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  cv.addEventListener('wheel', e => { e.preventDefault(); S.scale = clamp(S.scale * (e.deltaY < 0 ? 1.06 : .94), 10, 300); sync(); draw(); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); S.scale = clamp(S.scale * (e.deltaY < 0 ? 1.06 : .94), 15, 140); sync(); draw(); }, { passive: false });
 
   /* ---------- Get product ---------- */
   const status = (...k) => $('#status').replaceChildren(...k.map(x => x.nodeType ? x : document.createTextNode(x)));

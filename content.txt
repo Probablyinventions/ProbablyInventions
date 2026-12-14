@@ -16,6 +16,9 @@
 #     Put the files in the "assets" folder, e.g.
 #     assets/my-video.mp4 | Caption shown under it
 #
+#  Each product opens as a popup on the home page. "short" is the
+#  label under its icon on the first screen.
+#
 #  ADD A NEW PRODUCT: copy any product section below, give it a
 #  new short name in [brackets], then add that name to the
 #  "products" line in [site].
@@ -34,12 +37,13 @@ disclaimer: Experimental products may be under development. Availability is subj
 [home]
 label: Probably Invention Studio
 title: We make things that probably should exist.
-text: An independent collection of experiments, ideas and products. Some solve problems. Some create new ones. All are made to exist.
+text: Probably Invention Studio is an anonymous, independent invention company. We make digital products, physical products, creative publications and unusual web experiences. Some solve problems. Some create new ones. All are made to exist.
 cta: Explore our products
-products_heading: Products
+products_heading: All products
 
 # ------------------------------------------------------------
 [shadow]
+short: Shadow
 title: Shadow Projector
 category: Physical Product
 status: Accepting enquiries
@@ -55,6 +59,7 @@ buttons:
 
 # ------------------------------------------------------------
 [designpad]
+short: DesignPad
 title: DesignPad
 category: Digital Product
 status: Beta
@@ -62,7 +67,7 @@ blurb: A digital grid-based workspace that helps architects create, explore and 
 headline: A grid to think in. Then present from.
 about: DesignPad is a grid-based workspace for architects. Sketch, explore options and present designs and renders in one place.
 
-  Watch the demos below, try the platform, or ask us to customise it for your studio.
+  Try the platform, or ask us to customise it for your studio.
 videos:
   assets/designpad-1.mp4 | DesignPad demo 1
   assets/designpad-2.mp4 | DesignPad demo 2
@@ -72,6 +77,7 @@ buttons:
 
 # ------------------------------------------------------------
 [sangam]
+short: Sangam
 title: Sangam Literature Collections
 category: Research / Art Collection
 status: Commissions open
@@ -90,6 +96,7 @@ buttons:
 
 # ------------------------------------------------------------
 [thirukkural]
+short: Kural
 title: Thirukkural Children's Book
 category: Publication
 status: Commissions open
@@ -107,6 +114,7 @@ buttons:
 
 # ------------------------------------------------------------
 [monk]
+short: Monk Mode
 title: Monk Mode
 category: Free Digital Product
 status: Free

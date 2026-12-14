@@ -73,56 +73,79 @@ const Studio = (() => {
     return h('a', { class: 'btn' + (primary ? '' : ' ghost'), href, target: ext ? '_blank' : false, rel: ext ? 'noopener' : false, text: label + ' →' });
   }
 
-  async function home() {
-    const D = await load(); chrome(D);
-    const H = D.home;
-    if (H.label) $('#hero-label').textContent = H.label;
-    if (H.title) $('#hero-title').textContent = H.title;
-    if (H.text) $('#hero-text').textContent = H.text;
-    if (H.cta) $('#hero-cta').textContent = H.cta + ' ↓';
-    if (H.products_heading) $('#products-heading').textContent = H.products_heading;
-    $('#grid').replaceChildren(...ids(D).map((id, i) => {
-      const P = D[id];
-      return h('a', { class: 'card art-' + id, href: 'product.html?p=' + id },
-        art(id),
-        h('div', { class: 'card-top' }, h('span', { class: 'num', text: pad(i + 1) }), chip(P.status)),
-        h('div', { class: 'card-bot' },
-          h('h3', { text: P.title }),
-          h('p', { text: P.category }),
-          h('span', { class: 'arrow', text: '\u2192' })));
-    }));
-  }
-
-  async function product() {
-    const D = await load(); chrome(D);
-    const id = new URLSearchParams(location.search).get('p');
-    const P = D[id], root = $('#product');
-    if (!P || !ids(D).includes(id)) { root.replaceChildren(h('p', { class: 'lead', text: 'Product not found.' }), h('a', { class: 'btn', href: 'index.html', text: '← All products' })); return; }
-    document.title = P.title + ' — ' + D.site.name;
-    const md = $('meta[name=description]'); if (md) md.content = P.blurb;
-    const out = [
-      h('div', { class: 'banner' }, art(id)),
-      h('div', { class: 'pbody' },
-        h('div', { class: 'meta' }, h('a', { class: 'back', href: 'index.html#products', text: '\u2190 All products' }), h('span', { class: 'num', text: pad(ids(D).indexOf(id) + 1) }), h('span', { text: P.category }), chip(P.status)),
-        h('h1', { class: 'ptitle', text: P.title }),
-        h('div', { class: 'two' },
-          h('p', { class: 'headline', text: P.headline || P.blurb }),
-          h('div', { class: 'about' }, (P.about || '').split(/\n\s*\n/).map(t => h('p', { text: t.replace(/\n/g, ' ') })))))
-    ];
-    const body = out[1];
+  function media(P) {
+    const out = [];
+    const gone = el => { const m = el.closest('.media'); el.closest('figure').remove(); if (m && !m.children.length) m.remove(); };
     const vids = lines(P.videos), exs = lines(P.examples);
-    const gone = (el) => { const m = el.closest('.media'); el.closest('figure').remove(); if (m && !m.children.length) m.remove(); };
-    if (vids.length) body.append(h('div', { class: 'media' }, vids.map(l => { const [src, cap] = pair(l); const v = h('video', { controls: true, playsinline: true, muted: true, preload: 'metadata', src: src + '#t=0.1' });  v.addEventListener('error', () => gone(v), true); return h('figure', {}, v, h('figcaption', { text: cap })); })));
-    if (exs.length) body.append(h('div', { class: 'media' }, exs.map(l => {
+    if (vids.length) out.push(h('div', { class: 'media' }, vids.map(l => {
+      const [src, cap] = pair(l);
+      const v = h('video', { controls: true, playsinline: true, muted: true, preload: 'metadata', src: src + '#t=0.1' });
+      v.addEventListener('error', () => gone(v), true);
+      return h('figure', {}, v, h('figcaption', { text: cap }));
+    })));
+    if (exs.length) out.push(h('div', { class: 'media' }, exs.map(l => {
       const [src, cap] = pair(l);
       const img = h('img', { src, alt: cap, loading: 'lazy' });
       const f = h('figure', {}, img, h('figcaption', { text: cap }));
       img.onerror = () => gone(img);
       return f;
     })));
-    body.append(h('div', { class: 'cta' }, lines(P.buttons).map((l, i) => { const [lab, t] = pair(l); return button(D, lab, t, i === 0); })));
-    root.replaceChildren(...out);
+    return out;
   }
 
-  return { $, h, load, chrome, wa, home, product };
+  async function home() {
+    const D = await load(); chrome(D);
+    const H = D.home, list = ids(D);
+    if (H.label) $('#hero-label').textContent = H.label;
+    if (H.title) $('#hero-title').textContent = H.title;
+    if (H.text) $('#hero-text').textContent = H.text;
+    if (H.cta) $('#hero-cta').textContent = H.cta + ' \u2193';
+    if (H.products_heading) $('#products-heading').textContent = H.products_heading;
+
+    $('#icons').replaceChildren(...list.map(id => h('a', { class: 'icon', href: '#' + id, title: D[id].title },
+      art(id), h('span', { text: D[id].short || D[id].title.split(' ')[0] }))));
+
+    $('#grid').replaceChildren(...list.map((id, i) => {
+      const P = D[id];
+      return h('a', { class: 'card art-' + id, href: '#' + id },
+        art(id),
+        h('div', { class: 'card-top' }, h('span', { class: 'num', text: pad(i + 1) }), chip(P.status)),
+        h('div', { class: 'card-bot' },
+          h('h3', { text: P.title }),
+          h('p', { class: 'blurb', text: P.blurb }),
+          h('p', { text: P.category }),
+          h('span', { class: 'arrow', text: '\u2192' })));
+    }));
+
+    /* popup */
+    const modal = $('#modal'); let last = null;
+    function open(id) {
+      const P = D[id];
+      last = document.activeElement;
+      const x = h('button', { class: 'x', type: 'button', 'aria-label': 'Close', text: '\u00D7' });
+      modal.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': P.title },
+        x,
+        h('div', { class: 'sheet-art' }, art(id)),
+        h('div', { class: 'sheet-body' },
+          h('div', { class: 'meta' }, h('span', { class: 'num', text: pad(list.indexOf(id) + 1) }), h('span', { text: P.category }), chip(P.status)),
+          h('h2', { class: 'mtitle', text: P.title }),
+          h('p', { class: 'headline', text: P.headline || P.blurb }),
+          h('div', { class: 'about' }, (P.about || '').split(/\n\s*\n/).filter(Boolean).map(t => h('p', { text: t.replace(/\n/g, ' ') }))),
+          media(P),
+          h('div', { class: 'cta' }, lines(P.buttons).map((l, i) => { const [lab, t] = pair(l); return button(D, lab, t, i === 0); })))));
+      modal.hidden = false; document.body.classList.add('lock'); x.focus();
+    }
+    function close() {
+      if (modal.hidden) return;
+      modal.hidden = true; document.body.classList.remove('lock');
+      if (list.includes(location.hash.slice(1))) history.replaceState(null, '', location.pathname + location.search);
+      if (last && last.focus) last.focus();
+    }
+    const sync = () => { const id = location.hash.slice(1); list.includes(id) ? open(id) : (modal.hidden || (modal.hidden = true, document.body.classList.remove('lock'))); };
+    modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('.x')) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    window.addEventListener('hashchange', sync); sync();
+  }
+
+  return { $, h, load, chrome, wa, home };
 })();

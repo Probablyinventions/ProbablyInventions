@@ -15,31 +15,30 @@
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 </head>
-<body>
+<body class="wsp">
 <header id="hdr"><a class="brand" href="index.html"><img src="assets/logo.png" alt=""><span>Probably</span></a></header>
 <main>
   <section class="ws-head">
-    <a class="back" href="product.html?p=shadow">&larr; Shadow Projector</a>
+    <a class="back" href="index.html#shadow">&larr; Shadow Projector</a>
     <h1 id="ws-title">Shadow Projector workspace</h1>
     <p id="ws-help"></p>
   </section>
   <section class="ws">
     <div class="stage">
       <canvas id="cv" width="1000" height="1000"></canvas>
-      <div class="hint">Front view &middot; drag to move &middot; pinch / scroll to resize &middot; drag the cube too</div>
+      <div class="hint">Front view &middot; drag to move &middot; pinch / scroll to resize &middot; light fades away from the cube</div>
     </div>
     <div class="panel">
-      <label class="file" for="up"><span id="up-text">Upload black &amp; white image</span><input id="up" type="file" accept="image/*"></label>
-      <div class="row"><button class="mini" id="sample" type="button">Use sample</button><button class="mini" id="centre" type="button">Centre</button></div>
-      <div><label>Size <span id="v-scale">100%</span></label><input id="scale" type="range" min="10" max="300" value="100"></div>
+      <label class="file span2" for="up"><span id="up-text">Upload black &amp; white image</span><input id="up" type="file" accept="image/*"></label>
+      <div class="row span2"><button class="mini" id="sample" type="button">Use sample</button><button class="mini" id="centre" type="button">Centre</button><label class="chk"><input id="inv" type="checkbox"> Invert image</label></div>
+      <div><label>Size (max 140%) <span id="v-scale">100%</span></label><input id="scale" type="range" min="15" max="140" value="100"></div>
       <div><label>Rotate <span id="v-rot">0&deg;</span></label><input id="rot" type="range" min="-180" max="180" value="0"></div>
-      <div><label>Black / white cut-off <span id="v-thr">50%</span></label><input id="thr" type="range" min="10" max="90" value="50"></div>
-      <label class="chk"><input id="inv" type="checkbox"> Invert image</label>
+      <div><label>B/W cut-off <span id="v-thr">50%</span></label><input id="thr" type="range" min="10" max="90" value="50"></div>
       <div><div class="lab">Preview</div><div class="seg" style="margin-top:6px"><button id="m-shadow" class="on" type="button">Shadow</button><button id="m-light" type="button">Light</button></div></div>
       <div><label for="name">Your name (optional)</label><input id="name" type="text" autocomplete="name"></div>
-      <div><label for="note">Notes (optional)</label><textarea id="note" rows="2"></textarea></div>
-      <button class="btn" id="go" type="button">Get product</button>
-      <div id="status" role="status"></div>
+      <div><label for="note">Notes (optional)</label><input id="note" type="text"></div>
+      <button class="btn span2" id="go" type="button">Get product</button>
+      <div id="status" class="span2" role="status"></div>
     </div>
   </section>
 </main>
